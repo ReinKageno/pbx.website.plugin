@@ -1,11 +1,9 @@
-<div style="text-align:center;">
+<div align="center">
     <h1>PBxPaint Script</h1>
     <p>
         PBxPaint Script is a script that customized Piwulang Becik website appearance and give user extended features.
     </p>
-    <p>
-        <img src="//assets/preview/prev0.png" style="width:80%;height:auto;">
-    </p>
+    <img src="https://github.com/ReinKageno/pbx.website.plugin/blob/main/assets/preview/prev0.png" style="width:80%;height:auto;">
 </div>
 
 # Installation
