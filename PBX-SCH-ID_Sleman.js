@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PBX SCH ID - Sleman
 // @namespace    https://github.com/ReinKageno/pbx.website.plugin
-// @version      1.8.3
+// @version      1.8.4
 // @description  Enhance school experience with overhaul ui and function.
 // @author       Kanade, ReinKageno
 // @match        https://*.app.pbx.sch.id/*
@@ -15,7 +15,7 @@
 (function () {
 	'use strict';
 
-	const scriptVersion = "1.8.3";
+	const scriptVersion = "1.8.4";
 	const scriptState = "Stable";
 	const attendanceAutomationSetting = 'tampermonkey_attendance_automation';
 	const SUBJECT_FILTER_KEY = 'tampermonkey_hidden_subjects';
@@ -555,7 +555,7 @@
 		bannerDiv.id = 'custom-summary-banner';
 		bannerDiv.className = 'card mb-5 shadow-sm';
 
-		const totalPercent = (((totalTS + totalT) / totalSB) * 100).toFixed(0);
+		const totalPercent = (((totalTS + totalT) / (totalTS + totalT + totalSB)) * 100).toFixed(0);
 
 		let hiddenSubjectCount = '';
 		if (totalHidden > 0) {
