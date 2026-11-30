@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PBX SCH ID - Sleman
 // @namespace    https://github.com/ReinKageno/pbx.website.plugin
-// @version      1.7.1
+// @version      1.8.0
 // @description  Enhance school experience with overhaul ui and function.
 // @author       Kanade, ReinKageno
 // @match        https://*.app.pbx.sch.id/*
@@ -18,6 +18,7 @@
     const scriptVersion = 1.7;
     const scriptState = "Stable";
     const attendanceAutomationSetting = 'tampermonkey_attendance_automation';
+    const SUBJECT_FILTER_KEY = 'tampermonkey_hidden_subjects';
     let attendanceAutomationStarted = false;
     let attendanceAutomationRunId = 0;
 
@@ -388,6 +389,31 @@
             // Extract ONLY uppercase letters from the title (e.g., "Prakarya Budi Daya" -> "PBD")
             // If there are no explicit capitals, it falls back to grabbing initials of words.
             let mapelCode = (rawTitle.match(/[A-Z]/g) || []).join('');
+
+            if (rawTitle.startsWith('Bahasa')) {
+                let initT = 'B.'
+                let langT = 'LANG'
+                if (rawTitle.includes('Indonesia')) {
+                    langT = `ID`;
+                }
+                else if (rawTitle.includes('Inggris')) {
+                    langT = 'EN';
+                }
+                else {
+                    langT = (rawTitle.match(/[A-Z]/g) || []).join('').slice(1);
+                }
+                mapelCode = [initT, langT].join('');
+            }
+            if (rawTitle == 'Informatika') {
+                mapelCode = 'IMT';
+            }
+            else if (rawTitle == 'Matematika') {
+                mapelCode = 'MTK';
+            }
+            else if (rawTitle == 'Sejarah') {
+                mapelCode = 'SJR';
+            }
+
             if (!mapelCode || mapelCode.length < 2) {
                 mapelCode = rawTitle.split(/\s+/).map(word => word[0] ? word[0].toUpperCase() : '').join('');
             }
@@ -409,7 +435,7 @@
                             const match = sourceText.match(/CP(\d+)/);
                             const oldNum = match ? match[1] : '';
 
-                            node.nodeValue = sourceText.replace(/CP\d+/, `CP-${mapelCode}${cpAutoNum} [${oldNum}]`);
+                            node.nodeValue = sourceText.replace(/CP\d+/, `CP-${mapelCode}-${cpAutoNum} [${oldNum}]`);
                         }
                     }
                 }
@@ -424,17 +450,17 @@
                     if (titleAttr) {
                         const match = titleAttr.match(/CP(\d+)/);
                         const oldNum = match ? match[1] : '';
-                        cpButton.setAttribute('data-title', titleAttr.replace(/CP\d+/, `CP-${mapelCode}${cpAutoNum} [${oldNum}]`));
+                        cpButton.setAttribute('data-title', titleAttr.replace(/CP\d+/, `CP-${mapelCode}-${cpAutoNum} [${oldNum}]`));
                     }
                     if (contextAttr) {
                         const match = contextAttr.match(/CP(\d+)/);
                         const oldNum = match ? match[1] : '';
-                        cpButton.setAttribute('data-context', contextAttr.replace(/CP\d+/, `CP-${mapelCode}${cpAutoNum} [${oldNum}]`));
+                        cpButton.setAttribute('data-context', contextAttr.replace(/CP\d+/, `CP-${mapelCode}-${cpAutoNum} [${oldNum}]`));
                     }
                     if (submitLabel) {
                         const match = submitLabel.match(/CP(\d+)/);
                         const oldNum = match ? match[1] : '';
-                        cpButton.setAttribute('data-submit-label', submitLabel.replace(/CP\d+/, `CP-${mapelCode}${cpAutoNum} [${oldNum}]`));
+                        cpButton.setAttribute('data-submit-label', submitLabel.replace(/CP\d+/, `CP-${mapelCode}-${cpAutoNum} [${oldNum}]`));
                     }
                 }
 
@@ -451,12 +477,12 @@
                         if (titleAttr) {
                             const match = titleAttr.match(/TP(\d+\.\d+)/);
                             const oldNum = match ? match[1] : '';
-                            tpButton.setAttribute('data-title', titleAttr.replace(/TP\d+\.\d+/, `TP-${mapelCode}${cpAutoNum}.${tpAutoNum} [${oldNum}]`));
+                            tpButton.setAttribute('data-title', titleAttr.replace(/TP\d+\.\d+/, `TP-${mapelCode}-${cpAutoNum}.${tpAutoNum} [${oldNum}]`));
                         }
                         if (contextAttr) {
                             const match = contextAttr.match(/TP(\d+\.\d+)/);
                             const oldNum = match ? match[1] : '';
-                            tpButton.setAttribute('data-context', contextAttr.replace(/TP\d+\.\d+/, `TP-${mapelCode}${cpAutoNum}.${tpAutoNum} [${oldNum}]`));
+                            tpButton.setAttribute('data-context', contextAttr.replace(/TP\d+\.\d+/, `TP-${mapelCode}-${cpAutoNum}.${tpAutoNum} [${oldNum}]`));
                         }
                     }
                 });
@@ -482,12 +508,17 @@
         let totalT = 0;
         let totalTS = 0;
         let totalSB = 0;
+        let totalHidden = 0;
 
         // Read user preference from settings (defaults to 'cp')
         const countMode = localStorage.getItem('tampermonkey_count_mode') || 'cp';
         const mapelCards = document.querySelectorAll('.card[data-mapel-card]');
 
         mapelCards.forEach(card => {
+            if (getComputedStyle(card).display === 'none') {
+                totalHidden++;
+            };
+
             if (countMode === 'atp') {
                 const collapseContainers = card.querySelectorAll('.cp-collapse-content');
                 collapseContainers.forEach(container => {
@@ -523,6 +554,13 @@
         bannerDiv.id = 'custom-summary-banner';
         bannerDiv.className = 'card mb-5 shadow-sm';
 
+        const totalPercent = (((totalTS+totalT)/totalSB)*100).toFixed(0);
+
+        let hiddenSubjectCount = '';
+        if (totalHidden > 0) {
+            hiddenSubjectCount = '<code class="text-warning">'+totalHidden+' Hidden Subjects</code>';
+        }
+
         bannerDiv.innerHTML = `
             <div class="card-body py-4 px-5">
                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
@@ -534,7 +572,7 @@
                         </div>
                         <div>
                             <h4 class="fw-bold text-gray-800 mb-1">Learning Progress Statistics</h4>
-                            <span class="text-muted fs-7">Accumulated overview of your current learning milestones.</span>
+                            <span class="text-muted fs-7">Accumulated overview of your current learning milestones. ${hiddenSubjectCount}</span>
                         </div>
                     </div>
 
@@ -559,6 +597,12 @@
                             <span class="text-gray-800 fw-bold fs-6 me-1">${totalSB}</span>
                             <span class="text-muted fs-8">Sedang Berjalan</span>
                         </div>
+
+                        <!-- Percent -->
+                        <div class="ps-3 pe-4 py-2 d-flex align-items-center">
+                            <span class="text-gray-800 fw-bold fs-6 me-1">${totalPercent}</span>
+                            <span class="text-muted fs-8">%</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -570,6 +614,101 @@
     window.addEventListener('load', () => {
         setTimeout(insertDashboardSummaryCard, 600);
     });
+
+    // Retrieve saved hidden subjects
+    function getHiddenSubjects() {
+        try {
+            return new Set(
+                JSON.parse(localStorage.getItem(SUBJECT_FILTER_KEY) || '[]')
+            );
+        } catch {
+            return new Set();
+        }
+    }
+    
+    // Save hidden subjects
+    function saveHiddenSubjects(hiddenSubjects) {
+        localStorage.setItem(
+            SUBJECT_FILTER_KEY,
+            JSON.stringify([...hiddenSubjects])
+        );
+    }
+
+    // Apply visibility to all subject cards
+    function applySubjectVisibility() {
+        const hiddenSubjects = getHiddenSubjects();
+
+        document.querySelectorAll('[data-mapel-card]').forEach(card => {
+            const header = card.querySelector('[data-buka-mapel]');
+            if (!header) return;
+
+            const subjectName = header.dataset.bukaMapel;
+
+            card.style.display = hiddenSubjects.has(subjectName)
+                ? 'none'
+                : '';
+        });
+    }
+
+    // Generate subject checkboxes inside the settings modal
+    function renderSubjectFilters() {
+        const container = document.getElementById('subject-filter-list');
+        if (!container) return;
+
+        const hiddenSubjects = getHiddenSubjects();
+        const subjects = new Map();
+
+        document.querySelectorAll('[data-mapel-card]').forEach(card => {
+            const header = card.querySelector('[data-buka-mapel]');
+            if (!header) return;
+
+            const subjectName = header.dataset.bukaMapel;
+
+            // Avoid duplicate subject entries
+            if (!subjects.has(subjectName)) {
+                subjects.set(subjectName, subjectName);
+            }
+        });
+
+        container.replaceChildren();
+
+        if (subjects.size === 0) {
+            container.textContent = 'Tidak ada mata pelajaran ditemukan.';
+            return;
+        }
+
+        subjects.forEach(subjectName => {
+            const label = document.createElement('label');
+
+            label.className = 'form-check form-check-custom form-check-solid';
+            label.style.cursor = 'pointer';
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.className = 'form-check-input';
+            checkbox.checked = !hiddenSubjects.has(subjectName);
+
+            const text = document.createElement('span');
+            text.className = 'form-check-label text-gray-700 fs-7';
+            text.textContent = subjectName;
+
+            checkbox.addEventListener('change', () => {
+                const currentHidden = getHiddenSubjects();
+
+                if (checkbox.checked) {
+                    currentHidden.delete(subjectName);
+                } else {
+                    currentHidden.add(subjectName);
+                }
+
+                saveHiddenSubjects(currentHidden);
+                applySubjectVisibility();
+            });
+
+            label.append(checkbox, text);
+            container.appendChild(label);
+        });
+    }
 
     function isAttendanceAutomationEnabled() {
         return localStorage.getItem(attendanceAutomationSetting) === 'true';
@@ -725,6 +864,35 @@
                                 </div>
                             </div>
 
+                            <!-- Subject Visibility Controller -->
+                            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                <div>
+                                    <div class="fw-bold text-gray-800">Filter Mata Pelajaran</div>
+                                    <span class="text-muted fs-7">
+                                        Pilih mata pelajaran yang ingin ditampilkan.
+                                    </span>
+                                </div>
+
+                                <div id="subject-filter-list"
+                                    style="
+                                        display: grid;
+                                        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                                        gap: 0.5rem;
+                                        max-height: 220px;
+                                        overflow-y: auto;
+                                        padding: 0.5rem;
+                                    ">
+                                    <span class="text-muted fs-7">Memuat mata pelajaran...</span>
+                                </div>
+
+                                <div style="display:flex;">
+                                    <button type="button" class="btn btn-sm btn-light-warning" id="clear-hidden-subjects">
+                                        Clear Selection
+                                    </button>
+                                </div>
+                            </div>
+
+
                             <div class="separator my-2"></div>
 
                             <!-- Script Version Info -->
@@ -746,6 +914,9 @@
             `;
             document.body.appendChild(modalWrapper);
 
+            applySubjectVisibility();
+            renderSubjectFilters();
+
             // Modal Controls Logic
             const modal = document.getElementById('custom-settings-modal');
             const closeBtn = document.getElementById('close-settings-modal');
@@ -754,6 +925,7 @@
             const darkBtn = document.getElementById('theme-dark-btn');
             const textExpansionToggle = document.getElementById('text-expansion-toggle');
             const attendanceAutomationToggle = document.getElementById('attendance-automation-toggle');
+            const clearHiddenSubjects = document.getElementById('clear-hidden-subjects');
 
             textExpansionToggle.addEventListener('change', () => {
                 const enabled = textExpansionToggle.checked;
@@ -772,13 +944,32 @@
                 }
             });
 
+            function clearHiddenSubject() {
+                const currentHidden = getHiddenSubjects();
+                const checkboxes = document.querySelectorAll("#subject-filter-list input[type='checkbox']");
+                
+                currentHidden.clear();
+                
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = true;
+                });
+                
+                saveHiddenSubjects(currentHidden);
+                applySubjectVisibility();
+            }
+
             function closeModal() {
+                const existingBanner = document.getElementById('custom-summary-banner');
+                if (existingBanner) existingBanner.remove();
+                insertDashboardSummaryCard();
+
                 modal.classList.remove('active');
                 setTimeout(() => {
                     modal.style.display = 'none';
                 }, 300);
             }
 
+            clearHiddenSubjects.addEventListener('click', clearHiddenSubject);
             closeBtn.addEventListener('click', closeModal);
             saveBtn.addEventListener('click', closeModal);
             modal.addEventListener('click', (e) => {
@@ -978,6 +1169,7 @@
             setupCollapsibles();
             rewriteLabels();
             updateDescriptionClamps();
+            applySubjectVisibility();
         }, 250);
 
         for (const mutation of mutations) {
@@ -1012,5 +1204,6 @@
                 modal.classList.add('active');
             }, 10);
         }
+        renderSubjectFilters();
     }
 })();
