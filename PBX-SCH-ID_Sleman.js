@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PBX SCH ID - Sleman
 // @namespace    https://github.com/ReinKageno/pbx.website.plugin
-// @version      1.8.0
+// @version      1.8.1
 // @description  Enhance school experience with overhaul ui and function.
 // @author       Kanade, ReinKageno
 // @match        https://*.app.pbx.sch.id/*
@@ -15,7 +15,7 @@
 (function() {
     'use strict';
 
-    const scriptVersion = 1.7;
+    const scriptVersion = "1.8.1";
     const scriptState = "Stable";
     const attendanceAutomationSetting = 'tampermonkey_attendance_automation';
     const SUBJECT_FILTER_KEY = 'tampermonkey_hidden_subjects';
@@ -887,7 +887,7 @@
 
                                 <div style="display:flex;">
                                     <button type="button" class="btn btn-sm btn-light-warning" id="clear-hidden-subjects">
-                                        Clear Selection
+                                        Reset Selection
                                     </button>
                                 </div>
                             </div>
