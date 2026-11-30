@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PBX SCH ID - Sleman
 // @namespace    https://github.com/ReinKageno/pbx.website.plugin
-// @version      1.8.2
+// @version      1.8.3
 // @description  Enhance school experience with overhaul ui and function.
 // @author       Kanade, ReinKageno
 // @match        https://*.app.pbx.sch.id/*
@@ -15,7 +15,7 @@
 (function () {
 	'use strict';
 
-	const scriptVersion = "1.8.2";
+	const scriptVersion = "1.8.3";
 	const scriptState = "Stable";
 	const attendanceAutomationSetting = 'tampermonkey_attendance_automation';
 	const SUBJECT_FILTER_KEY = 'tampermonkey_hidden_subjects';
@@ -711,6 +711,75 @@
 		});
 	}
 
+	function addProgressBars() {
+		document.querySelectorAll('[data-mapel-card]').forEach(card => {
+			const existingBars = card.querySelectorAll('.progress-bar');
+
+			existingBars.forEach(bar => {
+				// Prevent duplicate insertion
+				if (bar.nextElementSibling?.classList.contains('bg-info')) {
+					return;
+				}
+
+				const newBar = document.createElement('div');
+				newBar.className = 'progress-bar bg-info';
+				newBar.style.width = '0%';
+
+				// Insert immediately after the existing progress bar
+				bar.after(newBar);
+			});
+		});
+	}
+
+	// Run when the page loads
+	addProgressBars();
+
+	function updateProgressBars() {
+        document.querySelectorAll('[data-mapel-card]').forEach(card => {
+
+            // Select only CP elements (must have both attributes)
+            const cpElements = card.querySelectorAll(
+                '[data-status][data-cp]'
+            );
+
+            const totalCP = cpElements.length;
+
+            // Count TS (3) and T (4)
+            const completedCP = [...cpElements].filter(el => {
+                const status = el.dataset.status;
+                return status === '3';
+            }).length;
+
+            // Calculate percentage
+            const percentage = totalCP > 0
+                ? (completedCP / totalCP) * 100
+                : 0;
+
+            // Find the existing progress container
+            const progressContainer = card.querySelector(
+                '.atp-progress-wrap .progress'
+            );
+
+            if (!progressContainer) return;
+
+            // Find or create the info progress bar
+            let infoBar = progressContainer.querySelector('.progress-bar.bg-info');
+
+            if (!infoBar) {
+                infoBar = document.createElement('div');
+                infoBar.className = 'progress-bar bg-info';
+                progressContainer.appendChild(infoBar);
+            }
+
+            // Update progress
+            infoBar.style.width = `${percentage}%`;
+            infoBar.title = `${completedCP} dari ${totalCP} CP tercapai`;
+        });
+    }
+
+    // Initial update
+    updateProgressBars();
+
 	function isAttendanceAutomationEnabled() {
 		return localStorage.getItem(attendanceAutomationSetting) === 'true';
 	}
@@ -1169,6 +1238,7 @@
 			timeoutId = setTimeout(() => {
 				setupCollapsibles();
 				rewriteLabels();
+				updateProgressBars();
 				updateDescriptionClamps();
 				applySubjectVisibility();
 			}, 250);
