@@ -6,8 +6,8 @@
 // @author       Kanade, ReinKageno
 // @match        https://studentclub.piwulangbecik.sch.id/*
 // @iconURL      https://sleman.app.pbx.sch.id/assets/media/logos/logo-surat-pbx.png
-// @updateURL    https://raw.githubusercontent.com/ReinKageno/pbx.website.plugin/refs/heads/main/pbxplugin.siswa.js
-// @downloadURL  https://raw.githubusercontent.com/ReinKageno/pbx.website.plugin/refs/heads/main/pbxplugin.siswa.js
+// @updateURL    https://raw.githubusercontent.com/ReinKageno/pbx.website.plugin/refs/heads/main/pbxplugin.stclub.js
+// @downloadURL  https://raw.githubusercontent.com/ReinKageno/pbx.website.plugin/refs/heads/main/pbxplugin.stclub.js
 // @grant        GM_addStyle
 // @run-at       document-end
 // ==/UserScript==
