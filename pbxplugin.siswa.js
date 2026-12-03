@@ -793,6 +793,42 @@
     // Initial update
     updateProgressBars();
 
+    function updateCpPercentages() {
+        document.querySelectorAll('[data-mapel-card]').forEach(card => {
+            const cpSpans = [...card.querySelectorAll('span[data-cp]')];
+            const percentBox = card.querySelector(
+                '.atp-progress-wrap > .flex-shrink-0.text-end.lh-sm'
+            );
+            const mainPercent = percentBox?.querySelector(':scope > .fw-bold.fs-5');
+            if (!mainPercent) return;
+    
+            let indicator = mainPercent.querySelector('[data-cp-percent]');
+    
+            // No status 3 CP in this card: remove any existing indicator.
+            if (!cpSpans.some(span => span.dataset.status === '3')) {
+                indicator?.remove();
+                return;
+            }
+    
+            const qualifyingCount = cpSpans.filter(span =>
+                ['3', '4'].includes(span.dataset.status)
+            ).length;
+            
+            const percent = cpSpans.length
+                ? Math.round((qualifyingCount / cpSpans.length) * 100)
+                : 0;
+    
+            if (!indicator) {
+                indicator = document.createElement('div');
+                indicator.className = 'fw-bold fs-5 opacity-50 d-inline';
+                indicator.dataset.cpPercent = '';
+                mainPercent.appendChild(indicator);
+            }
+    
+            indicator.textContent = ` > ${percent}%`;
+        });
+    }
+
     function isAttendanceAutomationEnabled() {
         return localStorage.getItem(attendanceAutomationSetting) === 'true';
     }
@@ -1243,19 +1279,24 @@
     function observePage() {
         if (!document.body || setup) return;
         setup = true;
+    
         const observer = new MutationObserver((mutations) => {
-            const isTyping = mutations.some(m => m.target.tagName === 'INPUT' || m.target.tagName === 'TEXTAREA');
+            const isTyping = mutations.some(m =>
+                m.target.tagName === 'INPUT' ||
+                m.target.tagName === 'TEXTAREA'
+            );
             if (isTyping) return;
-
+    
             clearTimeout(timeoutId);
             timeoutId = setTimeout(() => {
                 setupCollapsibles();
                 rewriteLabels();
                 updateProgressBars();
+                updateCpPercentages();
                 updateDescriptionClamps();
                 applySubjectVisibility();
             }, 250);
-
+    
             for (const mutation of mutations) {
                 if (mutation.addedNodes.length) {
                     const dropdown = document.querySelector('.menu.menu-sub-dropdown');
@@ -1265,9 +1306,19 @@
                 }
             }
         });
-        observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: ['data-status', 'data-value']
+        });
+    
         updateDescriptionClamps();
+        updateCpPercentages();
     }
+
     if (document.body) observePage();
     else document.addEventListener('DOMContentLoaded', observePage, { once: true });
 
