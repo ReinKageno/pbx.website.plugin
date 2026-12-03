@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PBxPlugin_S
 // @namespace    https://github.com/ReinKageno/pbx.website.plugin
-// @version      1.8.6
+// @version      1.9.0
 // @description  Enhance school experience with overhaul ui and function.
 // @author       Kanade, ReinKageno
 // @match        https://*.app.pbx.sch.id/*
@@ -15,7 +15,7 @@
 (function () {
     'use strict';
 
-    const scriptVersion = "1.8.6";
+    const scriptVersion = "1.9.0";
     const scriptState = "Stable";
     const attendanceAutomationSetting = 'tampermonkey_attendance_automation';
     const SUBJECT_FILTER_KEY = 'tampermonkey_hidden_subjects';
