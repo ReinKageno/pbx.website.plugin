@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PBxPlugin_S
 // @namespace    https://github.com/ReinKageno/pbx.website.plugin
-// @version      1.9.1
+// @version      1.9.2
 // @description  Enhance school experience with overhaul ui and function.
 // @author       Kanade, ReinKageno
 // @match        https://*.app.pbx.sch.id/*
@@ -15,7 +15,7 @@
 (function () {
     'use strict';
 
-    const scriptVersion = "1.9.1";
+    const scriptVersion = "1.9.2";
     const scriptState = "Stable";
     const attendanceAutomationSetting = 'tampermonkey_attendance_automation';
     const SUBJECT_FILTER_KEY = 'tampermonkey_hidden_subjects';
@@ -108,8 +108,14 @@
                 opacity: 1;
             }
         }
-
         .progress {
+            background-color: var(--bs-gray-200);
+        }
+        html[data-bs-theme="dark"] .progress {
+            background-color: #14141f;
+        }
+
+        .progress-bar {
             animation: opacity-blink-slow 2s linear infinite;
         }
 
@@ -781,12 +787,21 @@
             if (!infoBar) {
                 infoBar = document.createElement('div');
                 infoBar.className = 'progress-bar bg-info';
-                progressContainer.appendChild(infoBar);
+                progressContainer.appendChild(infoBar);                
             }
-
             // Update progress
             infoBar.style.width = `${percentage}%`;
             infoBar.title = `${completedCP} dari ${totalCP} CP tercapai`;
+        });
+        requestAnimationFrame(() => {
+            document.querySelectorAll('.progress-bar').forEach(bar => {
+                bar.getAnimations().forEach(anim => {
+                    // Only sync the keyframe animation, not the width transition
+                    if (anim.animationName === 'opacity-blink-slow') {
+                        anim.startTime = 0;
+                    }
+                });
+            });
         });
     }
 
